@@ -38,6 +38,17 @@ public class OrderDao {
         return getById(newId);
     }
 
+    public Order update(Order order){
+        String sqlQuery = "UPDATE orders SET username = ? WHERE id = ?";
+        jdbcTemplate.update(sqlQuery, order.getUsername(), order.getId());
+        return getById(order.getId());
+    }
+
+    public int delete(int id){
+        String sqlQuery = "DELETE FROM orders WHERE id = ?";
+        return jdbcTemplate.update(sqlQuery, id);
+    }
+
     //  manual mapping (instead of BeanPropertyRowManager)
     private Order mapToOrder(ResultSet rs, int rowNum) throws SQLException {
         Order order = new Order();
