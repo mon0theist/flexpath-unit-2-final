@@ -21,6 +21,10 @@ public class OrderDao {
     }
 
     // DAO methods
+
+    // query/queryForObject returns either List<Order> or Order,
+    // so we return jdbctemplate because that's what the method's return type is
+
     public List<Order> getAll(){
         String sqlQuery = "SELECT * FROM orders";
         return jdbcTemplate.query(sqlQuery, this::mapToOrder);
@@ -31,16 +35,27 @@ public class OrderDao {
         return jdbcTemplate.queryForObject(sqlQuery, this::mapToOrder, id);
     }
 
+    // jdbcTemplate.update() returns NUMBER OF ROWS AFFECTED, which is not what the method's return type is
+    // so in that case, we DO NOT return jdbcTemplate, we just call it and then return something else instead
+
+    // Order PARAMETER is what user submitted before any db queries have taken place
+    // RETURNED Order is the complete Order object/row now that it has been added to the db
     public Order create(Order order){
         String sqlQuery = "INSERT INTO orders (username) VALUES (?)";
         jdbcTemplate.update(sqlQuery, order.getUsername());
+        // now the db has been updated, and jdbcTemplate returns num of rows affected,
+        // but that's NOT what this method returns, instead we need to return the finished order
+        // which has now been added to the db
+        // so we have to query the db to get the new object/row that was just added
         int newId = jdbcTemplate.queryForObject("SELECT LAST_INSERT_ID();", Integer.class);
-        return getById(newId);
+        return getById(newId); // ie THIS class's getById method
     }
 
     public Order update(Order order){
         String sqlQuery = "UPDATE orders SET username = ? WHERE id = ?";
+        // returns num of rows affected, NOT Order object, so we don't return jbcTemplate, just call it
         jdbcTemplate.update(sqlQuery, order.getUsername(), order.getId());
+        // now we need to return the newly updated db row/object
         return getById(order.getId());
     }
 
