@@ -11,7 +11,7 @@ import java.util.List;
 
 @RestController
 @CrossOrigin
-@RequestMapping("/api/orderitems")
+@RequestMapping("/api/order-items")
 @PreAuthorize("hasAuthority('ADMIN')")
 public class OrderItemController {
 
