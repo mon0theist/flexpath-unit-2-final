@@ -1,11 +1,13 @@
 package org.example.controllers;
 
+import org.apache.coyote.Response;
 import org.example.daos.ProductDao;
 import org.example.models.Product;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -31,7 +33,14 @@ public class ProductController {
     @GetMapping(path = "/{id}")
     @PreAuthorize("permitAll()")
     public Product get(@PathVariable int id){
-        return productDao.getById(id);
+        // query for product based on provided id
+        Product product = productDao.getById(id);
+        // check if product actually exists, throw exception if it doesn't
+        if (product == null){
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");
+        }
+        // return product if valid
+        return product;
     }
 
     // create new product
@@ -45,13 +54,22 @@ public class ProductController {
     @PutMapping(path = "/{id}")
     public Product update(@PathVariable int id, @RequestBody Product product){
         product.setId(id); // make sure we're selecting the correct product
-        return productDao.update(product); // then pass that product into the DAO function
+        // attempt to update db based on "new" product, but could return null if id doesn't exist
+        Product updated = productDao.update(product);
+        if (updated == null){
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");
+        }
+        return updated;
     }
 
     // delete product
     @DeleteMapping(path = "/{id}")
     public int delete(@PathVariable int id){
-        return productDao.delete(id); // then pass that product into the DAO function
+        int rowsAffected = productDao.delete(id);
+        if (rowsAffected == 0){
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");
+        }
+        return rowsAffected; // if 1 or more rows are returned, delete was successful
     }
 
 }

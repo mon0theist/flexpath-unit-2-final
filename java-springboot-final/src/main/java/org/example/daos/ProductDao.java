@@ -1,6 +1,7 @@
 package org.example.daos;
 
 import org.example.models.Product;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import javax.sql.DataSource;
@@ -28,9 +29,19 @@ public class ProductDao {
         return jdbcTemplate.query(sqlQuery, this::mapToProduct);
     }
 
+    // querying for specific id could return no rows (ie row doesn't exist)
+    // this doesn't return the null that would be needed for the controller's if condition
+    // instead throws a different error entirely
+    // so we need to catch that error and just tell it to return null to the controller,
+    // and let the controller be the one that returns the 404 error
     public Product getById(int id){
         String sqlQuery = "SELECT * FROM products WHERE id = ?";
-        return jdbcTemplate.queryForObject(sqlQuery, this::mapToProduct, id);
+        try {
+            return jdbcTemplate.queryForObject(sqlQuery, this::mapToProduct, id);
+        } catch (EmptyResultDataAccessException e) {
+            return null; // return null to the Controller method which will actually return the 404
+        }
+
     }
 
     // jdbcTemplate.update() returns NUMBER OF ROWS AFFECTED, which is not what the method's return type is

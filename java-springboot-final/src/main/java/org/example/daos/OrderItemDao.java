@@ -1,6 +1,7 @@
 package org.example.daos;
 
 import org.example.models.OrderItem;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -26,9 +27,19 @@ public class OrderItemDao {
         return jdbcTemplate.query(sqlQuery, this::mapToOrderItem);
     }
 
+    // querying for specific id could return no rows (ie row doesn't exist)
+    // this doesn't return the null that would be needed for the controller's if condition
+    // instead throws a different error entirely
+    // so we need to catch that error and just tell it to return null to the controller,
+    // and let the controller be the one that returns the 404 error
     public OrderItem getById(int id){
         String sqlQuery = "SELECT * FROM order_items WHERE id = ?";
-        return jdbcTemplate.queryForObject(sqlQuery, this::mapToOrderItem, id);
+        try {
+            return jdbcTemplate.queryForObject(sqlQuery, this::mapToOrderItem, id);
+        } catch (EmptyResultDataAccessException e) {
+            return null;
+        }
+
     }
 
     public OrderItem create(OrderItem orderItem){
