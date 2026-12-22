@@ -4,8 +4,10 @@ import org.example.daos.OrderItemDao;
 import org.example.models.OrderItem;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -23,9 +25,18 @@ public class OrderItemController {
     @GetMapping
     public List<OrderItem> getAll() { return orderItemDao.getAll(); }
 
-    // get orderitem by id
+    // get specific orderitem by id
     @GetMapping(path = "/{id}")
-    public OrderItem get(@PathVariable int id){ return orderItemDao.getById(id); }
+    public OrderItem get(@PathVariable int id){
+        // query for orderitem based on provided id
+        OrderItem orderItem = orderItemDao.getById(id);
+        // check if orderitem actually exists, throw exception if it doesn't
+        if (orderItem == null){
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "OrderItem not found");
+        }
+        // return orderitem only if valid
+        return orderItem;
+    }
 
     // create new orderitem
     @PostMapping
@@ -37,13 +48,25 @@ public class OrderItemController {
     // update existing orderitem
     @PutMapping(path = "/{id}")
     public OrderItem update(@PathVariable int id, @RequestBody OrderItem orderItem){
-        orderItem.setId(id);
-        return orderItemDao.update(orderItem);
+        orderItem.setId(id); // make sure we're selecting the correct orderitem
+        // attempt to update db based on "new" orderitem, but could return null if id doesn't exist
+        // null potentially comes from getById method in DAO
+        OrderItem updated = orderItemDao.update(orderItem);
+        if (updated == null){
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "OrderItem not found");
+        }
+        // return only if valid
+        return updated;
     }
 
     // delete orderitem
     @DeleteMapping(path = "/{id}")
     public int delete(@PathVariable int id){
-        return orderItemDao.delete(id);
+        int rowsAffected = orderItemDao.delete(id);
+        if (rowsAffected == 0){
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "OrderItem not found");
+        }
+        // if 1 or more rows are returned, delete was successful
+        return rowsAffected;
     }
 }

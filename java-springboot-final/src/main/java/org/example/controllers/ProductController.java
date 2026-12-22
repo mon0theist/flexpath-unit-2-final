@@ -39,7 +39,7 @@ public class ProductController {
         if (product == null){
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");
         }
-        // return product if valid
+        // return product only if valid
         return product;
     }
 
@@ -55,6 +55,7 @@ public class ProductController {
     public Product update(@PathVariable int id, @RequestBody Product product){
         product.setId(id); // make sure we're selecting the correct product
         // attempt to update db based on "new" product, but could return null if id doesn't exist
+        // null potentially comes from getById method in DAO
         Product updated = productDao.update(product);
         if (updated == null){
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");
